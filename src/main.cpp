@@ -7,95 +7,107 @@
 #include <cstdint>
 
 using namespace geode::prelude;
-using SteadyClock = std::chrono::steady_clock;
+using SFASteadyClock = std::chrono::steady_clock;
 
-// SFA v0.1.0 prototype:
-// - Detects consecutive fast presses while this PlayerObject is a ship.
-// - Applies a small, configurable velocity damping during the short assist window.
-// - Does not generate clicks, hold/release buttons, or move the player automatically.
+// Straight Fly Assistant v1.0.0
+//
+// The assist is deliberately limited to the normal Jump input while the player
+// is in ship mode. It never synthesizes presses/releases and never sets the
+// player's position or target height. It applies a small, frame-rate-aware
+// damping factor to the current vertical velocity after a qualifying tap run.
 class $modify(SFAPlayerObject, PlayerObject) {
     struct Fields {
-        bool hasPreviousPress = false;
-        std::uint8_t fastPressCount = 0;
-        SteadyClock::time_point previousPress{};
-        SteadyClock::time_point assistUntil{};
+        bool hasPreviousShipPress = false;
+        std::uint8_t consecutiveFastPresses = 0;
+        SFASteadyClock::time_point previousShipPress{};
+        SFASteadyClock::time_point assistUntil{};
     };
 
-    void pushButton(PlayerButton button) {
-        auto* mod = Mod::get();
+    void resetSFAState() {
+        m_fields->hasPreviousShipPress = false;
+        m_fields->consecutiveFastPresses = 0;
+        m_fields->previousShipPress = SFASteadyClock::time_point{};
+        m_fields->assistUntil = SFASteadyClock::time_point{};
+    }
 
-        if (mod->getSettingValue<bool>("enabled") && m_isShip) {
-            const auto now = SteadyClock::now();
-            const auto detectionWindow = std::chrono::milliseconds(
-                std::clamp<std::int64_t>(
-                    mod->getSettingValue<std::int64_t>("spam-window-ms"), 60, 300
-                )
-            );
-
-            if (m_fields->hasPreviousPress) {
-                const auto elapsed = now - m_fields->previousPress;
-                if (elapsed <= detectionWindow) {
-                    m_fields->fastPressCount = static_cast<std::uint8_t>(
-                        std::min<int>(m_fields->fastPressCount + 1, 3)
-                    );
-                } else {
-                    m_fields->fastPressCount = 1;
-                }
-            } else {
-                m_fields->fastPressCount = 1;
-                m_fields->hasPreviousPress = true;
-            }
-
-            m_fields->previousPress = now;
-
-            // Activate after a pair of quick presses; keep refreshing the window
-            // while the player continues tapping at the detected rhythm.
-            if (m_fields->fastPressCount >= 2) {
-                const auto tail = std::chrono::milliseconds(
-                    std::clamp<std::int64_t>(
-                        mod->getSettingValue<std::int64_t>("assist-tail-ms"), 100, 600
-                    )
-                );
-                m_fields->assistUntil = now + tail;
-            }
-        } else {
-            m_fields->hasPreviousPress = false;
-            m_fields->fastPressCount = 0;
-            m_fields->assistUntil = SteadyClock::time_point{};
+    bool pushButton(PlayerButton button) {
+        // Keep vanilla input handling authoritative and preserve its result.
+        const bool accepted = PlayerObject::pushButton(button);
+        if (!accepted) {
+            return false;
         }
 
-        // Always forward the original input unchanged.
-        PlayerObject::pushButton(button);
+        auto* mod = Mod::get();
+        const bool enabled = mod->getSettingValue<bool>("enabled");
+
+        // Ignore unrelated buttons. If the player leaves ship mode (or the
+        // feature is switched off), discard the old tap sequence immediately.
+        if (!enabled || !m_isShip || m_isDead) {
+            resetSFAState();
+        } else if (button == PlayerButton::Jump) {
+            const auto now = SFASteadyClock::now();
+            const auto windowMs = std::clamp<std::int64_t>(
+                mod->getSettingValue<std::int64_t>("spam-window-ms"), 60, 300
+            );
+            const auto requiredPresses = std::clamp<std::int64_t>(
+                mod->getSettingValue<std::int64_t>("activation-taps"), 2, 5
+            );
+
+            if (m_fields->hasPreviousShipPress) {
+                const auto elapsed = now - m_fields->previousShipPress;
+                if (elapsed <= std::chrono::milliseconds(windowMs)) {
+                    m_fields->consecutiveFastPresses = static_cast<std::uint8_t>(
+                        std::min<std::int64_t>(
+                            static_cast<std::int64_t>(m_fields->consecutiveFastPresses) + 1,
+                            requiredPresses
+                        )
+                    );
+                } else {
+                    m_fields->consecutiveFastPresses = 1;
+                }
+            } else {
+                m_fields->consecutiveFastPresses = 1;
+                m_fields->hasPreviousShipPress = true;
+            }
+
+            m_fields->previousShipPress = now;
+
+            if (m_fields->consecutiveFastPresses >= requiredPresses) {
+                const auto tailMs = std::clamp<std::int64_t>(
+                    mod->getSettingValue<std::int64_t>("assist-tail-ms"), 80, 500
+                );
+                m_fields->assistUntil = now + std::chrono::milliseconds(tailMs);
+            }
+        }
+
+        return accepted;
     }
 
     void update(float dt) {
-        // Preserve vanilla movement first; only then adjust the next physics step.
-        PlayerObject::update(dt);
+        auto* mod = Mod::get();
 
-        if (!Mod::get()->getSettingValue<bool>("enabled") || !m_isShip) {
-            if (!m_isShip) {
-                m_fields->hasPreviousPress = false;
-                m_fields->fastPressCount = 0;
-                m_fields->assistUntil = SteadyClock::time_point{};
+        if (!mod->getSettingValue<bool>("enabled") || !m_isShip || m_isDead) {
+            resetSFAState();
+            PlayerObject::update(dt);
+            return;
+        }
+
+        const auto now = SFASteadyClock::now();
+        if (now < m_fields->assistUntil) {
+            const double strength = std::clamp(
+                mod->getSettingValue<double>("stability-strength"), 0.0, 2.0
+            );
+
+            if (strength > 0.0) {
+                // Apply a modest exponential damping before vanilla physics runs.
+                // Clamping dt prevents a long frame stall from causing a large jump
+                // in the correction. The same formula scales across frame rates.
+                const float safeDt = std::clamp(dt, 0.0f, 0.05f);
+                const double retention = std::exp(-strength * static_cast<double>(safeDt));
+                m_yVelocity = static_cast<decltype(m_yVelocity)>(m_yVelocity * retention);
             }
-            return;
         }
 
-        if (SteadyClock::now() >= m_fields->assistUntil) {
-            return;
-        }
-
-        const double strength = std::clamp(
-            Mod::get()->getSettingValue<double>("stability-strength"), 0.0, 2.5
-        );
-        if (strength <= 0.0) {
-            return;
-        }
-
-        // Exponential damping is frame-time aware, so behavior is less dependent
-        // on the device's frame rate. Clamp dt to avoid large corrections on stalls.
-        const float safeDt = std::clamp(dt, 0.0f, 0.05f);
-        const double retain = std::exp(-strength * static_cast<double>(safeDt));
-        m_yVelocity = static_cast<decltype(m_yVelocity)>(m_yVelocity * retain);
+        PlayerObject::update(dt);
     }
 };
