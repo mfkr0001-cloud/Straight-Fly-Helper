@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     name: Build ${{ matrix.target }}
@@ -33,3 +36,4 @@ jobs:
           name: SFA-${{ matrix.target }}
           path: ${{ steps.build.outputs.build-output }}/*.geode
           if-no-files-found: error
+          retention-days: 14
