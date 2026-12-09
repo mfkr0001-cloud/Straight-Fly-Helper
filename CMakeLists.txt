@@ -1,10 +1,22 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(StraightFlyAssistant VERSION 0.1.0 LANGUAGES CXX)
-
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_CXX_VISIBILITY_PRESET hidden)
+
+project(StraightFlyAssistant VERSION 1.0.0 LANGUAGES CXX)
+
+# Geode's CMake functions (including setup_geode_mod) are defined by the SDK.
+if (NOT DEFINED ENV{GEODE_SDK})
+    message(FATAL_ERROR "Unable to find Geode SDK! Please define GEODE_SDK to point to your Geode SDK directory.")
+endif()
+
+message(STATUS "Found Geode SDK: $ENV{GEODE_SDK}")
+
+# This was missing in the previous project and caused:
+# Unknown CMake command "setup_geode_mod".
+add_subdirectory("$ENV{GEODE_SDK}" "${CMAKE_CURRENT_BINARY_DIR}/geode")
 
 add_library(${PROJECT_NAME} SHARED
     src/main.cpp

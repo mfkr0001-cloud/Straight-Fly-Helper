@@ -1,0 +1,9 @@
+/build/
+/geode/
+/geode-sdk/
+/output/
+*.geode
+*.so
+*.dylib
+*.dll
+*.pdb

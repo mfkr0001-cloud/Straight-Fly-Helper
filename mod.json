@@ -7,7 +7,7 @@
   "name": "Straight Fly Assistant",
   "version": "v0.1.0",
   "developer": "mfkr0001",
-  "description": "A configurable ship-only input stability assistant for rapid Straight Fly tapping.",
+  "description": "A configurable, ship-only input stability helper for rapid Straight Fly tapping.",
   "settings": {
     "main-title": {
       "type": "title",
@@ -16,16 +16,17 @@
     "enabled": {
       "type": "bool",
       "name": "Enable Straight Fly Assist",
-      "description": "Enables adaptive stability only while the player is in ship mode and rapid tapping is detected.",
-      "default": true
+      "description": "Only applies the assist while the player is in ship mode and a rapid tap sequence has been detected.",
+      "default": false
     },
     "stability-strength": {
       "type": "float",
       "name": "Stability strength",
-      "description": "Controls how strongly vertical ship velocity is damped while rapid tapping is detected. Start low and increase gradually.",
-      "default": 0.8,
+      "description": "Controls how much vertical ship velocity is damped during the assist window. Start low and increase gradually.",
+      "default": 0.55,
       "min": 0.0,
-      "max": 2.5,
+      "max": 2.0,
+      "enable-if": "enabled",
       "control": {
         "slider": true,
         "slider-step": 0.05,
@@ -35,23 +36,39 @@
     "spam-window-ms": {
       "type": "int",
       "name": "Rapid-tap detection window (ms)",
-      "description": "Two ship presses within this interval activate the assist. Higher values detect slower tapping too.",
-      "default": 160,
+      "description": "Maximum time between consecutive ship taps. Increase this to detect a slower tapping rhythm.",
+      "default": 150,
       "min": 60,
       "max": 300,
+      "enable-if": "enabled",
       "control": {
         "slider": true,
         "slider-step": 5,
         "input": true
       }
     },
+    "activation-taps": {
+      "type": "int",
+      "name": "Taps required to activate",
+      "description": "How many consecutive quick ship taps are needed before the assist starts.",
+      "default": 2,
+      "min": 2,
+      "max": 5,
+      "enable-if": "enabled",
+      "control": {
+        "slider": true,
+        "slider-step": 1,
+        "input": true
+      }
+    },
     "assist-tail-ms": {
       "type": "int",
       "name": "Assist duration after last tap (ms)",
-      "description": "How long the assist remains active after the latest rapid tap.",
-      "default": 250,
-      "min": 100,
-      "max": 600,
+      "description": "How long the small velocity-stability effect remains active after a qualifying tap sequence.",
+      "default": 180,
+      "min": 80,
+      "max": 500,
+      "enable-if": "enabled",
       "control": {
         "slider": true,
         "slider-step": 10,
