@@ -4,7 +4,7 @@ Standalone Geode mod for Geometry Dash 2.2091 / Geode SDK 6.1.0.
 
 ## Before building
 
-As requested, the mod version in `mod.json` is intentionally left at `v0.1.0` for you to change yourself. Set it to `v1.0.0` before building/releasing.
+The mod release version is set to `v1.0.0`. The required Geode SDK version is `6.1.0` (without a leading `v`).
 
 ## What's included in v1.0.0
 

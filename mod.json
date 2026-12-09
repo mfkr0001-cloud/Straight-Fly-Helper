@@ -1,11 +1,11 @@
 {
-  "geode": "v6.1.0",
+  "geode": "6.1.0",
   "gd": {
     "android": "2.2091"
   },
   "id": "mfkr0001.straight-fly-assistant",
   "name": "Straight Fly Assistant",
-  "version": "v0.1.0",
+  "version": "v1.0.0",
   "developer": "mfkr0001",
   "description": "A configurable, ship-only input stability helper for rapid Straight Fly tapping.",
   "settings": {
