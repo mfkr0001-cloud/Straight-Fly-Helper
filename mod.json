@@ -1,0 +1,69 @@
+{
+  "geode": "v6.1.0",
+  "gd": {
+    "android": "2.2091"
+  },
+  "id": "mfkr0001.straight-fly-assistant",
+  "name": "Straight Fly Assistant",
+  "version": "v0.1.0",
+  "developer": "mfkr0001",
+  "description": "A configurable ship-only input stability assistant for rapid Straight Fly tapping.",
+  "settings": {
+    "main-title": {
+      "type": "title",
+      "name": "Straight Fly Assistant"
+    },
+    "enabled": {
+      "type": "bool",
+      "name": "Enable Straight Fly Assist",
+      "description": "Enables adaptive stability only while the player is in ship mode and rapid tapping is detected.",
+      "default": true
+    },
+    "stability-strength": {
+      "type": "float",
+      "name": "Stability strength",
+      "description": "Controls how strongly vertical ship velocity is damped while rapid tapping is detected. Start low and increase gradually.",
+      "default": 0.8,
+      "min": 0.0,
+      "max": 2.5,
+      "control": {
+        "slider": true,
+        "slider-step": 0.05,
+        "input": true
+      }
+    },
+    "spam-window-ms": {
+      "type": "int",
+      "name": "Rapid-tap detection window (ms)",
+      "description": "Two ship presses within this interval activate the assist. Higher values detect slower tapping too.",
+      "default": 160,
+      "min": 60,
+      "max": 300,
+      "control": {
+        "slider": true,
+        "slider-step": 5,
+        "input": true
+      }
+    },
+    "assist-tail-ms": {
+      "type": "int",
+      "name": "Assist duration after last tap (ms)",
+      "description": "How long the assist remains active after the latest rapid tap.",
+      "default": 250,
+      "min": 100,
+      "max": 600,
+      "control": {
+        "slider": true,
+        "slider-step": 10,
+        "input": true
+      }
+    }
+  },
+  "resources": {
+    "files": [
+      "logo.png",
+      "about.md",
+      "changelog.md"
+    ]
+  }
+}
