@@ -74,7 +74,7 @@ class $modify(SFAPlayerObject, PlayerObject) {
 
             if (m_fields->consecutiveFastPresses >= requiredPresses) {
                 const auto tailMs = std::clamp<std::int64_t>(
-                    mod->getSettingValue<std::int64_t>("assist-tail-ms"), 80, 500
+                    mod->getSettingValue<std::int64_t>("assist-tail-ms"), 0, 500
                 );
                 m_fields->assistUntil = now + std::chrono::milliseconds(tailMs);
             }
