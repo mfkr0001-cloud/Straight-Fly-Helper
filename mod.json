@@ -69,7 +69,7 @@
       "name": "Assist duration after last tap (ms)",
       "description": "How long the small velocity-stability effect remains active after a qualifying tap sequence.",
       "default": 180,
-      "min": 80,
+      "min": 0,
       "max": 500,
       "enable-if": "enabled",
       "control": {
