@@ -1,6 +1,9 @@
 {
   "geode": "6.1.0",
   "gd": {
+    "win": "2.2091",
+    "mac": "2.2091",
+    "ios": "2.2091",
     "android": "2.2091"
   },
   "id": "mfkr0001.straight-fly-assistant",
@@ -66,7 +69,7 @@
       "name": "Assist duration after last tap (ms)",
       "description": "How long the small velocity-stability effect remains active after a qualifying tap sequence.",
       "default": 180,
-      "min": 0,
+      "min": 80,
       "max": 500,
       "enable-if": "enabled",
       "control": {
